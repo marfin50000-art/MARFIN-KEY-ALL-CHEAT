@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MARFIN KEY ALL CHEAT | Admin</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1020;color:#eef2ff;font:15px Arial,sans-serif}
+main{max-width:900px;margin:40px auto;padding:20px}.panel{background:#151d33;border:1px solid #293653;border-radius:16px;padding:22px;margin:16px 0}
+h1{margin:0 0 8px;color:#7dd3fc}input,select,button{padding:12px;border-radius:9px;border:1px solid #405070;background:#0d1528;color:#fff;margin:5px 4px 5px 0}
+button{background:#0e7490;border:0;cursor:pointer;font-weight:bold}button.danger{background:#9f1239}
+.hidden{display:none}.muted{color:#aab6ce}.key{font-family:monospace;word-break:break-all}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid #34415d}
+@media(max-width:600px){main{margin:10px auto;padding:12px}.panel{padding:15px}table{font-size:12px}}
+</style></head>
+<body><main>
+<h1>MARFIN KEY ALL CHEAT</h1><p class="muted">Panel administrasi lisensi software</p>
+<section id="login" class="panel"><h2>Login Admin</h2>
+<input id="username" placeholder="Username" autocomplete="username">
+<input id="password" type="password" placeholder="Password" autocomplete="current-password">
+<button onclick="login()">Masuk</button><p id="loginMsg" class="muted"></p></section>
+<section id="app" class="hidden">
+<div class="panel"><h2>Buat KEY</h2>
+<select id="days"><option value="1">1 hari</option><option value="7">7 hari</option><option value="30" selected>30 hari</option><option value="365">365 hari</option><option value="0">Permanen</option></select>
+<select id="devices"><option value="1">1 perangkat</option><option value="2">2 perangkat</option><option value="3">3 perangkat</option><option value="5">5 perangkat</option></select>
+<input id="note" placeholder="Catatan (opsional)"><button onclick="createKey()">Generate KEY</button><p id="newKey" class="key"></p>
+</div>
+<div class="panel"><h2>Daftar KEY</h2><button onclick="loadKeys()">Muat ulang</button>
+<div style="overflow-x:auto"><table><thead><tr><th>KEY</th><th>Status</th><th>Kedaluwarsa</th><th>Aksi</th></tr></thead><tbody id="rows"></tbody></table></div>
+</div><button class="danger" onclick="logout()">Keluar</button>
+</section></main>
+<script>
+let token="";
+async function api(url,method="GET",body){const r=await fetch(url,{method,headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:body?JSON.stringify(body):undefined});return r.json()}
+async function login(){const r=await fetch("/api/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:username.value,password:password.value})});const d=await r.json();if(!d.ok){loginMsg.textContent=d.error||"Login gagal";return}token=d.token;document.getElementById("login").classList.add("hidden");document.getElementById("app").classList.remove("hidden");loadKeys()}
+function logout(){token="";location.reload()}
+async function createKey(){const d=await api("/api/admin/keys","POST",{days:Number(days.value),device_limit:Number(devices.value),note:note.value});newKey.textContent=d.key?.license_key||d.error||"Gagal";loadKeys()}
+async function loadKeys(){const d=await api("/api/admin/keys");rows.innerHTML="";(d.keys||[]).forEach(k=>{const tr=document.createElement("tr");for(const val of [k.license_key,k.status,k.expires_at?new Date(k.expires_at).toLocaleString("id-ID"):"Permanen"]){const td=document.createElement("td");td.textContent=val;tr.appendChild(td)}const td=document.createElement("td");const b=document.createElement("button");b.textContent=k.status==="active"?"Nonaktifkan":"Aktifkan";b.className=k.status==="active"?"danger":"";b.onclick=async()=>{await api("/api/admin/keys","PATCH",{id:k.id,status:k.status==="active"?"revoked":"active"});loadKeys()};td.appendChild(b);tr.appendChild(td);rows.appendChild(tr)})}
+</script></body></html>
